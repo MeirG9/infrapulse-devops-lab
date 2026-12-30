@@ -15,7 +15,7 @@ Each module runs on its own for local testing, and together they deploy end-to-e
 flowchart LR
     DEV["Developer"] -->|"Signed Commit + Push"| GH["GitHub Repo"]
     GH -->|"CI Gate"| CI["GitHub Actions\nshellcheck + pytest + terraform + Trivy"]
-    CI -->|"Build & Push (main)"| GHCR["GHCR Image\nghcr.io/meirg9/infrapulse-probe"]
+    CI -->|"Build & Push (main)"| GHCR["GHCR Image\nghcr.io/meirg9/infrapulse-devops-lab"]
 
     TF["Terraform\nS3 Native Lock + Bounded IAM Role"] -->|"Provisions VPC, ALB, Private EC2"| VPC_NET
 

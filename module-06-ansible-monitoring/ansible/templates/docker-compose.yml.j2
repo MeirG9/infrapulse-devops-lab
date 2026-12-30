@@ -17,7 +17,7 @@ x-logging: &logging
 
 services:
   infrapulse-probe:
-    image: "{{ infrapulse_image | default('ghcr.io/meirg9/infrapulse-probe:latest') }}"
+    image: "{{ infrapulse_image | default('ghcr.io/meirg9/infrapulse-devops-lab:latest') }}"
     container_name: infrapulse-probe
     networks:
       - infrapulse_net
