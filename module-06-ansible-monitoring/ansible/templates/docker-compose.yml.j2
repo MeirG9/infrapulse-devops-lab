@@ -1,0 +1,81 @@
+name: devops-lab
+
+networks:
+  infrapulse_net:
+    driver: bridge
+
+volumes:
+  prometheus_data:
+  grafana_data:
+
+x-logging: &logging
+  logging:
+    driver: "{{ log_driver | default('json-file') }}"
+    options:
+      max-size: "{{ log_max_size | default('10m') }}"
+      max-file: "{{ log_max_file | default('3') }}"
+
+services:
+  infrapulse-probe:
+    image: "{{ infrapulse_image | default('ghcr.io/meirg9/infrapulse-probe:latest') }}"
+    container_name: infrapulse-probe
+    networks:
+      - infrapulse_net
+    restart: unless-stopped
+    <<: *logging
+    ports:
+      - "{{ app_port | default(18080) }}:18080"
+    volumes:
+      - ./targets.yaml:/app/targets.yaml:ro
+    security_opt:
+      - no-new-privileges=true
+
+  node_exporter:
+    image: prom/node-exporter:v1.9.1
+    container_name: node_exporter
+    networks:
+      - infrapulse_net
+    restart: unless-stopped
+    <<: *logging
+    pid: host
+    volumes:
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /:/rootfs:ro
+    command:
+      - "--path.procfs=/host/proc"
+      - "--path.sysfs=/host/sys"
+      - "--path.rootfs=/rootfs"
+
+  prometheus:
+    image: prom/prometheus:v3.2.1
+    container_name: prometheus
+    networks:
+      - infrapulse_net
+    restart: unless-stopped
+    <<: *logging
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./alert_rules.yml:/etc/prometheus/alert_rules.yml:ro
+      - prometheus_data:/prometheus
+    ports:
+      # Loopback-only for SSM port forwarding
+      - "127.0.0.1:{{ prometheus_port | default(9090) }}:9090"
+    depends_on:
+      - infrapulse-probe
+      - node_exporter
+
+  grafana:
+    image: grafana/grafana:11.5.2
+    container_name: grafana
+    networks:
+      - infrapulse_net
+    restart: unless-stopped
+    <<: *logging
+    volumes:
+      - grafana_data:/var/lib/grafana
+    ports:
+      # Loopback-only for SSM port forwarding
+      - "127.0.0.1:{{ grafana_port | default(3000) }}:3000"
+    depends_on:
+      - prometheus

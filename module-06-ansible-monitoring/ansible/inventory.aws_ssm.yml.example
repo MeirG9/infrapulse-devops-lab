@@ -1,0 +1,10 @@
+all:
+  children:
+    infrapulse_ec2:
+      hosts:
+        i-0123456789abcdef0:
+      vars:
+        ansible_connection: amazon.aws.aws_ssm
+        ansible_aws_ssm_bucket_name: "infrapulse-ssm-transfer-123456789012-us-east-1"
+        ansible_aws_ssm_region: "us-east-1"
+        ansible_python_interpreter: "/usr/bin/python3"

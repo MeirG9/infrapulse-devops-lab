@@ -1,0 +1,29 @@
+services:
+  github:
+    enabled: true
+    method: GET
+    url: "https://github.com"
+    timeout: 5
+    expected_status: 200
+
+  google:
+    enabled: true
+    method: GET
+    url: "https://www.google.com"
+    timeout: 5
+    expected_status: 200
+
+  # Optional targets for testing failure modes (timeout vs NXDOMAIN):
+  # blackhole_timeout:
+  #   enabled: false
+  #   method: GET
+  #   url: "http://10.255.255.1"
+  #   timeout: 1
+  #   expected_status: 200
+  #
+  # invalid_dns:
+  #   enabled: false
+  #   method: GET
+  #   url: "https://nonexistent.invalid"
+  #   timeout: 3
+  #   expected_status: 200

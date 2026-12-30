@@ -1,0 +1,6 @@
+aws_region          = "us-east-1"
+aws_account_id      = "123456789012"
+project_name        = "infrapulse"
+admin_principal_arn = "arn:aws:iam::123456789012:user/admin"
+state_bucket_name   = "infrapulse-tfstate-<unique-suffix>-us-east-1"
+ssm_bucket_name     = "infrapulse-ssm-transfer-<unique-suffix>-us-east-1"

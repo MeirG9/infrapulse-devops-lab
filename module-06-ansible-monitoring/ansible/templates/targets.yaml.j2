@@ -1,0 +1,32 @@
+services:
+  # Source code & developer platforms
+  github:
+    enabled: true
+    method: GET
+    url: "https://github.com"
+    timeout: 5
+    expected_status: 200
+
+  # Search & core web
+  google:
+    enabled: true
+    method: GET
+    url: "https://www.google.com"
+    timeout: 5
+    expected_status: 200
+
+  # Package registries
+  npm:
+    enabled: true
+    method: GET
+    url: "https://registry.npmjs.org/-/ping"
+    timeout: 5
+    expected_status: 200
+
+  # Infrastructure & DNS/TLS checks
+  cloudflare_trace:
+    enabled: true
+    method: GET
+    url: "https://cloudflare.com/cdn-cgi/trace"
+    timeout: 3
+    expected_status: 200

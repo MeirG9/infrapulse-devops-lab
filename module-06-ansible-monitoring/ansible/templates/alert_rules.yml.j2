@@ -1,0 +1,18 @@
+groups:
+  - name: infrapulse_alerts
+    rules:
+      - alert: InfraPulseServiceDown
+        expr: up{job="infrapulse-probe"} == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "infrapulse-probe Service is Down"
+    
+      - alert: InfraPulseTargetDown
+        expr: infrapulse_target_up == 0
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+            summary: "Target {% raw %}{{ $labels.name }}{% endraw %} is down"

@@ -1,0 +1,66 @@
+---
+- name: Provision InfraPulse monitoring stack on EC2
+  hosts: infrapulse_ec2
+  become: true
+  vars:
+    app_dir: /opt/infrapulse
+
+  tasks:
+    - name: Install base dependencies
+      ansible.builtin.apt:
+        name:
+          - ca-certificates
+          - curl
+          - python3-debian
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Add official Docker APT repository
+      ansible.builtin.deb822_repository:
+        name: docker
+        types: deb
+        uris: https://download.docker.com/linux/ubuntu
+        suites: "{{ ansible_facts['distribution_release'] }}"
+        components: stable
+        signed_by: https://download.docker.com/linux/ubuntu/gpg
+        state: present
+      register: docker_repo
+
+    - name: Install Docker Engine and Compose v2 plugin
+      ansible.builtin.apt:
+        name:
+          - docker-ce
+          - docker-ce-cli
+          - containerd.io
+          - docker-compose-plugin
+        state: present
+        update_cache: "{{ docker_repo.changed }}"
+
+    - name: Ensure Docker service is started and enabled
+      ansible.builtin.systemd_service:
+        name: docker
+        state: started
+        enabled: true
+
+    - name: Create working directory for InfraPulse
+      ansible.builtin.file:
+        path: "{{ app_dir }}"
+        state: directory
+        mode: "0755"
+
+    - name: Deploy InfraPulse configuration templates
+      ansible.builtin.template:
+        src: "templates/{{ item }}.j2"
+        dest: "{{ app_dir }}/{{ item }}"
+        mode: "0644"
+      loop:
+        - docker-compose.yml
+        - targets.yaml
+        - prometheus.yml
+        - alert_rules.yml
+
+    - name: Start or update InfraPulse Docker Compose stack
+      community.docker.docker_compose_v2:
+        project_src: "{{ app_dir }}"
+        state: present

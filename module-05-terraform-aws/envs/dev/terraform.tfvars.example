@@ -1,0 +1,10 @@
+# Copy to terraform.tfvars and populate with real bootstrap outputs and your public IP
+aws_region                   = "us-east-1"
+aws_account_id               = "123456789012"
+terraform_execution_role_arn = "arn:aws:iam::123456789012:role/infrapulse-terraform-execution-role"
+ec2_permissions_boundary_arn = "arn:aws:iam::123456789012:policy/infrapulse-ec2-permissions-boundary"
+project_name                 = "infrapulse"
+environment                  = "dev"
+ssm_bucket_arn               = "arn:aws:s3:::infrapulse-ssm-transfer-123456789012"
+allowed_ingress_cidrs        = ["203.0.113.10/32"]
+enable_nat_gateway           = true

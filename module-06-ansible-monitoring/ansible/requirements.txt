@@ -1,0 +1,4 @@
+ansible==15.1.0
+ansible-core==2.22.1
+boto3==1.45.9
+botocore==1.45.9

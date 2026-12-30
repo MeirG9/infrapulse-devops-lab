@@ -1,0 +1,3 @@
+# Copy to backend.hcl and replace with your bootstrap S3 state bucket
+bucket = "infrapulse-tfstate-REPLACE_WITH_ACCOUNT_OR_SUFFIX"
+region = "us-east-1"

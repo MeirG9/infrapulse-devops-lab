@@ -1,0 +1,13 @@
+[Unit]
+Description=InfraPulse Host Guardian Script
+After=network-online.target
+
+[Service]
+Type=oneshot
+# Adjust User/Group and paths to match your deployment directory
+User=ubuntu
+Group=ubuntu
+WorkingDirectory=/opt/infrapulse/module-01-linux-bash
+ExecStart=/opt/infrapulse/module-01-linux-bash/host-guardian.sh
+StandardOutput=journal
+StandardError=journal

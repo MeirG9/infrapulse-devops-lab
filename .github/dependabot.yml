@@ -1,0 +1,52 @@
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 3
+    groups:
+      actions-deps:
+        patterns: ["*"]
+
+  - package-ecosystem: "docker"
+    directory: "/module-03-docker-compose"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 3
+    # Keep Dockerfile Python minor version aligned with CI (Python 3.13).
+    ignore:
+      - dependency-name: "python"
+        update-types:
+          - "version-update:semver-major"
+          - "version-update:semver-minor"
+    groups:
+      docker-deps:
+        patterns: ["*"]
+
+  - package-ecosystem: "pip"
+    directory: "/module-02-python-ops"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 3
+    groups:
+      module02-pip:
+        patterns: ["*"]
+
+  - package-ecosystem: "pip"
+    directory: "/module-06-ansible-monitoring/ansible"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 3
+    groups:
+      ansible-pip:
+        patterns: ["*"]
+
+  - package-ecosystem: "pip"
+    directory: "/module-06-ansible-monitoring/finops"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 3
+    groups:
+      finops-pip:
+        patterns: ["*"]

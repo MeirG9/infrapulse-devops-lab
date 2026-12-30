@@ -1,0 +1,12 @@
+# Deny-by-default build context: only runtime probe files are sent to Docker.
+*
+!module-02-python-ops/
+module-02-python-ops/*
+!module-02-python-ops/app.py
+!module-02-python-ops/config_loader.py
+!module-02-python-ops/probe.py
+!module-02-python-ops/targets.yaml
+!module-02-python-ops/requirements.txt
+!module-03-docker-compose/
+module-03-docker-compose/*
+!module-03-docker-compose/Dockerfile
