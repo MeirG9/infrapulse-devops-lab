@@ -1,6 +1,6 @@
 # Module 05: Terraform IaC on AWS (Zero-SSH Architecture)
 
-Provisions a multi-AZ AWS environment using modular Terraform: separate `bootstrap/` and `envs/dev/` root modules, reusable provider-free child modules, S3 native state locking (`use_lockfile = true`), a bounded Terraform execution IAM role, and a zero-SSH private EC2 design.
+Provisions a Multi-AZ VPC and ALB with a single private EC2 instance and single NAT Gateway (intentionally sized for dev cost control) using modular Terraform: separate `bootstrap/` and `envs/dev/` root modules, reusable provider-free child modules, S3 native state locking (`use_lockfile = true`), a bounded Terraform execution IAM role, and a zero-SSH private EC2 design.
 
 ## Structure
 ```text
