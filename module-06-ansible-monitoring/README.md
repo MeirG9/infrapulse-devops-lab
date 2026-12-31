@@ -21,11 +21,11 @@ module-06-ansible-monitoring/
 ```
 
 ## Key Details
-- Zero-SSH provisioning: Ansible connects via AWS SSM and transfers files through the private S3 bucket created in Module 05 `bootstrap/` (auto-expiring after 1 day).
-- Idempotency (`changed=0`): Uses FQCN modules (`deb822_repository`, `apt`, `systemd_service`, `template`, `community.docker.docker_compose_v2`) and registers `docker_repo` so `apt` refreshes cache only when the repository changes.
+- **Zero-SSH provisioning:** Ansible connects via AWS SSM and transfers files through the private S3 bucket created in Module 05 `bootstrap/` (auto-expiring after 1 day).
+- **Idempotency (`changed=0`):** Uses FQCN modules (`deb822_repository`, `apt`, `systemd_service`, `template`, `community.docker.docker_compose_v2`) and registers `docker_repo` so `apt` refreshes cache only when the repository changes.
 - **Scrape timing alignment:** Targets are probed concurrently (`ThreadPoolExecutor`, per-request `5s` connect/read timeout) while Prometheus explicitly sets `scrape_timeout: 10s` and `scrape_interval: 15s`, avoiding stacked sequential timeouts that can trigger false `InfraPulseServiceDown` alerts.
-- Loopback-only monitoring: Prometheus (`127.0.0.1:9090`) and Grafana (`127.0.0.1:3000`) are bound to localhost and accessed via AWS SSM Port Forwarding.
-- Host metrics: `node_exporter` runs with `pid: host` and read-only mounts of `/proc`, `/sys`, and `/` to measure the EC2 host.
+- **Loopback-only monitoring:** Prometheus (`127.0.0.1:9090`) and Grafana (`127.0.0.1:3000`) are bound to localhost and accessed via AWS SSM Port Forwarding.
+- **Host metrics:** `node_exporter` runs with `pid: host` and read-only mounts of `/proc`, `/sys`, and `/` to measure the EC2 host.
 
 ## How to Run
 
@@ -70,5 +70,5 @@ echo "Exit code: $?"   # 0 = clean account, 1 = active/orphan resources found, 2
 ```
 
 ## Fault Scenarios Tested
-- Idempotency check: Re-ran `playbook.yml` immediately after initial provisioning and verified `ok=8 changed=0 failed=0`.
-- Live outage & recovery: Stopped `infrapulse-probe` on EC2 via Ansible, watched `InfraPulseServiceDown` (`severity: critical`) fire in Prometheus over SSM Port Forwarding, then re-ran `ansible-playbook playbook.yml` (`changed=1`) to recover the container and clear the alert.
+- **Idempotency check:** Re-ran `playbook.yml` immediately after initial provisioning and verified `ok=8 changed=0 failed=0`.
+- **Live outage & self-healing:** Stopped `infrapulse-probe` on EC2 via Ansible, watched `InfraPulseServiceDown` (`severity: critical`) fire in Prometheus over SSM Port Forwarding, then re-ran `ansible-playbook playbook.yml` (`changed=1`) to recover the container and clear the alert back to `[]`.

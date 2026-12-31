@@ -14,15 +14,15 @@ module-05-terraform-aws/
 ```
 
 ## Security & Design Highlights
-- No static AWS access keys: Uses short-lived `aws login` / SSO sessions and assumes `infrapulse-terraform-execution-role` guarded by `allowed_account_ids`.
+- **No static AWS access keys:** Uses short-lived `aws login` / SSO sessions and assumes `infrapulse-terraform-execution-role` guarded by `allowed_account_ids`.
 - **Region-scoped, IAM-bounded Terraform execution role:**
   - EC2 and ALB actions are restricted to the target region via `aws:RequestedRegion`.
   - Role creation and management are narrowed to `arn:aws:iam::<account>:role/infrapulse-*-ec2-*` (never matching `infrapulse-terraform-execution-role`).
   - `iam:CreateRole` requires attaching `infrapulse-ec2-permissions-boundary`, capping any created EC2 role strictly to SSM core actions and the dedicated SSM transfer bucket.
   - `iam:AttachRolePolicy` / `iam:DetachRolePolicy` are restricted via `iam:PolicyARN` strictly to `AmazonSSMManagedInstanceCore`.
   - Explicit `Deny` statements block modifying the execution role, its policy, or removing permissions boundaries from EC2 workload roles.
-- Native S3 state locking: Uses `use_lockfile = true` with versioning, AES256 encryption, public access blocks, a TLS-only bucket policy, and `s3:DeleteObject` restricted to `*.tflock` lock files.
-- Zero-SSH compute: EC2 sits in a private subnet with no public IP and no port `22`. Access runs over AWS Systems Manager, IMDSv2 is enforced (`hop_limit = 1`), and only the ALB Security Group can reach EC2 on port `18080`.
+- **Native S3 state locking:** Uses `use_lockfile = true` with versioning, AES256 encryption, public access blocks, a TLS-only bucket policy, and `s3:DeleteObject` restricted to `*.tflock` lock files.
+- **Zero-SSH compute:** EC2 sits in a private subnet with no public IP and no port `22`. Access runs over AWS Systems Manager, IMDSv2 is enforced (`hop_limit = 1`), and only the ALB Security Group can reach EC2 on port `18080`.
 
 ## How to Run
 
@@ -60,5 +60,5 @@ terraform destroy
 ```
 
 ## Fault Scenarios Tested
-- Blocked egress on private EC2: Removed the EC2 outbound Security Group rule, ran `curl` on the private instance via `aws ssm send-command` and saw `exit 28` (connection timed out), restored the rule via Terraform, and confirmed `HTTP/2 200`.
-- Managed drift vs. unmanaged rule: Tested adding an unmanaged manual Security Group rule (outside Terraform state) versus deleting a managed ingress rule (detected on `terraform plan` and reconciled with `terraform apply`).
+- **Blocked egress on private EC2:** Removed the EC2 outbound Security Group rule, ran `curl` on the private instance via `aws ssm send-command` and saw `exit 28` (connection timed out), restored the rule via Terraform, and confirmed `HTTP/2 200` in `54ms`.
+- **Managed drift vs. shadow resource:** Tested adding an unmanaged manual Security Group rule (outside Terraform state) versus deleting a managed ingress rule (detected on `terraform plan` and reconciled with `terraform apply`).

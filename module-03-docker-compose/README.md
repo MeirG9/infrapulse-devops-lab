@@ -3,12 +3,12 @@
 Packages the Module 02 Python probe directly from `../module-02-python-ops` (single source of truth) into a multi-stage, non-root Docker image served by Gunicorn behind an Nginx reverse proxy, alongside an isolated internal network and volume demo.
 
 ## Highlights
-- Single source of truth: `Dockerfile` builds from the repository root context (`context: ..` in Compose, `context: .` in CI) using the root allowlist `.dockerignore`, copying only the runtime files from `module-02-python-ops/`.
-- Multi-stage `Dockerfile`: Installs pinned dependencies into `/opt/venv` in a `builder` stage and copies only `/opt/venv` and the application files into a `python:3.13-slim` runtime image.
-- Non-root container: Runs as `appuser` (`UID 10001`) with `no-new-privileges=true`.
-- Healthcheck & WSGI: Runs under `gunicorn` (2 workers) with a Python `urllib` `HEALTHCHECK` against `/health`.
-- Network separation: `proxy` and `app` share `frontend_net`, while `app` and `redis` share `backend_net` (`internal: true`, no outbound internet access). `proxy` waits for `app` via `condition: service_healthy`.
-- Note on `redis`: The probe app does not connect to Redis; `redis` is included intentionally in this local Compose lab as a standalone backend workload to practice `internal: true` network isolation and persistent named volumes (`redis_data`).
+- **Single source of truth:** `Dockerfile` builds from the repository root context (`context: ..` in Compose, `context: .` in CI) using the root allowlist `.dockerignore`, copying only the runtime files from `module-02-python-ops/`.
+- **Multi-stage `Dockerfile`:** Installs pinned dependencies into `/opt/venv` in a `builder` stage and copies only `/opt/venv` and the application files into a `python:3.13-slim` runtime image.
+- **Non-root container:** Runs as `appuser` (`UID 10001`) with `no-new-privileges=true`.
+- **Healthcheck & WSGI:** Runs under `gunicorn` (2 workers) with a Python `urllib` `HEALTHCHECK` against `/health`.
+- **Network separation:** `proxy` and `app` share `frontend_net`, while `app` and `redis` share `backend_net` (`internal: true`, no outbound internet access). `proxy` waits for `app` via `condition: service_healthy`.
+- **Note on `redis`:** The probe app does not connect to Redis; `redis` is included intentionally in this local Compose lab as a standalone backend workload to practice `internal: true` network isolation and persistent named volumes (`redis_data`).
 
 ## Files
 - `Dockerfile` — multi-stage build definition targeting `module-02-python-ops/`.
@@ -37,5 +37,5 @@ docker compose down
 ```
 
 ## Fault Scenarios Tested
-- Network isolation break: Disconnected `app` from `frontend_net`, observed Nginx fail to resolve `app` via Docker's embedded DNS, inspected with `docker network inspect`, and reconnected it.
-- Non-root bind-mount permissions: Mounted a `root`-owned host folder into the container (`UID 10001`), hit `Permission denied`, verified UID mismatch with `id` and `ls -ldn`, and fixed ownership numerically (`chown 10001:10001`).
+- **Network isolation break:** Disconnected `app` from `frontend_net`, observed Nginx fail to resolve `app` via Docker's embedded DNS, inspected with `docker network inspect`, and reconnected it.
+- **Non-root bind-mount permissions:** Mounted a `root`-owned host folder into the container (`UID 10001`), hit `Permission denied`, verified UID mismatch with `id` and `ls -ldn`, and fixed ownership numerically (`chown 10001:10001`).

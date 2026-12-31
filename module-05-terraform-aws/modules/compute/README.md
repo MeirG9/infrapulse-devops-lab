@@ -4,11 +4,11 @@ Provisions a hardened, zero-SSH compute stack on AWS consisting of a private Ubu
 
 ## Architecture & Security Highlights
 
-- Zero Port 22: No SSH key pairs or inbound port 22 rules. Access and Ansible provisioning run over AWS SSM using `AmazonSSMManagedInstanceCore` and a scoped S3 bucket policy, capped by an IAM Permissions Boundary.
-- Security Group chaining: Standalone `aws_vpc_security_group_*_rule` resources restrict ALB egress and EC2 ingress strictly to `var.app_port` between the two security groups.
-- Hardened compute: Private subnet placement (`associate_public_ip_address = false`), enforced IMDSv2 (`http_tokens = "required"`, `http_put_response_hop_limit = 1`), and an encrypted `gp3` root EBS volume.
-- AMI drift protection: Dynamically resolves the latest Canonical Ubuntu 24.04 LTS (`noble`) AMI while ignoring future AMI updates in `lifecycle` to avoid unintended instance replacement.
-- ALB hardening: Drops invalid HTTP header fields (`drop_invalid_header_fields = true`) and restricts HTTP ingress strictly to `var.allowed_ingress_cidrs`.
+- **Zero Port 22:** No SSH key pairs or inbound port 22 rules. Access and Ansible provisioning run over AWS SSM using `AmazonSSMManagedInstanceCore` and a scoped S3 bucket policy, capped by an IAM Permissions Boundary.
+- **Security Group chaining:** Standalone `aws_vpc_security_group_*_rule` resources restrict ALB egress and EC2 ingress strictly to `var.app_port` between the two security groups.
+- **Hardened compute:** Private subnet placement (`associate_public_ip_address = false`), enforced IMDSv2 (`http_tokens = "required"`, `http_put_response_hop_limit = 1`), and an encrypted `gp3` root EBS volume.
+- **AMI drift protection:** Dynamically resolves the latest Canonical Ubuntu 24.04 LTS (`noble`) AMI while ignoring future AMI updates in `lifecycle` to avoid unintended instance replacement.
+- **ALB hardening:** Drops invalid HTTP header fields (`drop_invalid_header_fields = true`) and restricts HTTP ingress strictly to `var.allowed_ingress_cidrs`.
 
 ## Usage
 
