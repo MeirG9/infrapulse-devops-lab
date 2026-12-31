@@ -63,14 +63,12 @@ flowchart LR
 
 ## Key Design Choices
 
-- **Zero-SSH & no static AWS keys:** The EC2 instance runs in a private subnet with no public IP and no port `22`. Provisioning, diagnostics, and access to Prometheus/Grafana all go over AWS SSM using short-lived `aws login` / SSO sessions and `allowed_account_ids`.
-- **Bounded Terraform IAM role:** The execution role can create and manage only `infrapulse-*-ec2-*` workload roles, requires attaching `infrapulse-ec2-permissions-boundary` on `iam:CreateRole`, restricts `iam:AttachRolePolicy` to `AmazonSSMManagedInstanceCore`, and explicitly denies modifying itself or its policies.
+- **Zero-SSH & no static AWS keys:** The EC2 instance runs in a private subnet with no public IP and no port `22`. Provisioning, diagnostics, and monitoring UI access all run over AWS SSM using short-lived `aws login` / SSO sessions and `allowed_account_ids`.
 - **Security Group chaining & IMDSv2:** EC2 accepts inbound traffic only on port `18080` from the ALB Security Group (replacing the local Nginx proxy from Module 03) and enforces IMDSv2 (`hop_limit = 1`).
-- **Single source of truth for container builds:** Module 03's `Dockerfile` builds directly from `module-02-python-ops/` using a deny-by-default `.dockerignore`, so CI tests the exact code packaged and pushed to GHCR.
-- **Concurrent probing under scrape timeout:** Target checks run concurrently via `ThreadPoolExecutor` (worst-case `5s`), staying under Prometheus's explicit `scrape_timeout: 10s` to prevent false `InfraPulseServiceDown` alerts.
-- **Native S3 state locking:** Uses Terraform's `use_lockfile = true` with bucket versioning, AES256 encryption, a TLS-only bucket policy, and `s3:DeleteObject` scoped strictly to `*.tflock` files.
-- **Loopback-only monitoring UIs:** Prometheus (`127.0.0.1:9090`) and Grafana (`127.0.0.1:3000`) are bound to localhost on EC2 and opened locally over encrypted AWS SSM Port Forwarding.
-- **Cost safety by default:** The `dev` environment is designed to spin up for testing and tear down cleanly with `terraform destroy`, followed by [`aws_finops_auditor.py`](module-06-ansible-monitoring/finops/aws_finops_auditor.py) verifying zero leftover EC2, NAT Gateway, ALB, EIP, or EBS resources (`exit 0`).
+- **Region-scoped, IAM-bounded Terraform role:** Terraform assumes an execution role scoped to the target region and `infrapulse-*-ec2-*` workload roles, requiring `infrapulse-ec2-permissions-boundary` on role creation and explicitly denying self-modification.
+- **Native S3 state locking:** Uses Terraform's `use_lockfile = true` with bucket versioning, AES256 encryption, a TLS-only bucket policy, and `s3:DeleteObject` scoped strictly to `*.tflock` lock files.
+- **Loopback-only monitoring & concurrent probing:** Prometheus (`127.0.0.1:9090`) and Grafana (`127.0.0.1:3000`) bind to localhost and open over encrypted AWS SSM Port Forwarding; `infrapulse-probe` checks targets concurrently (`ThreadPoolExecutor`, per-request `5s` connect/read timeout) under Prometheus's `scrape_timeout: 10s`.
+- **Cost safety by default:** The `dev` environment is built to spin up for testing and tear down cleanly with `terraform destroy`, followed by [`aws_finops_auditor.py`](module-06-ansible-monitoring/finops/aws_finops_auditor.py) verifying zero leftover EC2, NAT Gateway, ALB, EIP, or EBS resources (`exit 0`).
 
 ---
 

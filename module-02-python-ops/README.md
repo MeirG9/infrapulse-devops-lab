@@ -37,5 +37,5 @@ curl -s http://127.0.0.1:18080/metrics
 ```
 
 ## Fault Scenarios Tested
-- Malformed YAML at runtime: Broke `targets.yaml` indentation while the server was running — `/health` stayed `200 OK`, `/status` returned a `500` JSON error, and `/metrics` returned a plain-text `500` error instead of crashing.
-- DNS failure vs. network timeout: Compared a non-existent domain (`NXDOMAIN`, ~4ms, verified with `dig`) against an unroutable IP (`10.255.255.1`, hitting the 1s timeout in ~1004ms).
+- **Malformed YAML at runtime:** Broke `targets.yaml` indentation while the server was running — `/health` stayed `200 OK` while `/status` returned a structured `500` JSON error instead of crashing. (`/metrics` error handling is covered by unit tests in `test_probe.py`.)
+- **DNS failure vs. network timeout:** Compared a non-existent domain (`NXDOMAIN`, ~4ms, verified with `dig`) against an unroutable IP (`10.255.255.1`, hitting the 1s timeout in ~1004ms).

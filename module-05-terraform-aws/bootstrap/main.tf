@@ -191,7 +191,7 @@ resource "aws_iam_policy" "ec2_permissions_boundary" {
 }
 
 # -----------------------------------------------------------------------------
-# Terraform Execution IAM Role & Least Privilege Policy
+# Terraform Execution IAM Role & Region-Scoped / IAM-Bounded Policy
 # -----------------------------------------------------------------------------
 
 data "aws_iam_policy_document" "terraform_execution_assume_role" {
@@ -417,7 +417,7 @@ data "aws_iam_policy_document" "terraform_execution_permissions" {
 
 resource "aws_iam_policy" "terraform_execution" {
   name        = "${var.project_name}-terraform-execution-policy"
-  description = "Least-privilege permissions for Terraform execution role."
+  description = "Region-scoped, IAM-bounded permissions for Terraform execution role."
   policy      = data.aws_iam_policy_document.terraform_execution_permissions.json
 }
 

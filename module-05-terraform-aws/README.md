@@ -15,7 +15,8 @@ module-05-terraform-aws/
 
 ## Security & Design Highlights
 - No static AWS access keys: Uses short-lived `aws login` / SSO sessions and assumes `infrapulse-terraform-execution-role` guarded by `allowed_account_ids`.
-- Least-privilege Terraform execution IAM:
+- **Region-scoped, IAM-bounded Terraform execution role:**
+  - EC2 and ALB actions are restricted to the target region via `aws:RequestedRegion`.
   - Role creation and management are narrowed to `arn:aws:iam::<account>:role/infrapulse-*-ec2-*` (never matching `infrapulse-terraform-execution-role`).
   - `iam:CreateRole` requires attaching `infrapulse-ec2-permissions-boundary`, capping any created EC2 role strictly to SSM core actions and the dedicated SSM transfer bucket.
   - `iam:AttachRolePolicy` / `iam:DetachRolePolicy` are restricted via `iam:PolicyARN` strictly to `AmazonSSMManagedInstanceCore`.
