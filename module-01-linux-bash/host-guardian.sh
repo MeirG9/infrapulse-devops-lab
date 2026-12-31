@@ -67,7 +67,7 @@ run_backup() {
 
     if [[ -z "$(ls -A -- "$SOURCE_DIR" 2>/dev/null)" ]]; then
         log_msg "WARN" "Source directory is empty, skipping backup: $SOURCE_DIR"
-        return 1
+        return 0
     fi
 
     if [[ ! -d "$BACKUP_DIR" || ! -w "$BACKUP_DIR" ]]; then

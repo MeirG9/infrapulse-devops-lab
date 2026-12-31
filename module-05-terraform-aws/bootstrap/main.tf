@@ -372,6 +372,23 @@ data "aws_iam_policy_document" "terraform_execution_permissions" {
     }
   }
 
+  # Allow creating the built-in ELB service-linked role once on fresh AWS accounts.
+  statement {
+    sid     = "CreateAlbServiceLinkedRole"
+    effect  = "Allow"
+    actions = ["iam:CreateServiceLinkedRole"]
+
+    resources = [
+      "arn:aws:iam::${var.aws_account_id}:role/aws-service-role/elasticloadbalancing.amazonaws.com/AWSServiceRoleForElasticLoadBalancing",
+    ]
+
+    condition {
+      test     = "StringEquals"
+      variable = "iam:AWSServiceName"
+      values   = ["elasticloadbalancing.amazonaws.com"]
+    }
+  }
+
   # Explicitly deny self-escalation or tampering with the execution role, its policy, or the boundary policy.
   statement {
     sid    = "DenySelfAndBoundaryPolicyModification"
