@@ -43,24 +43,88 @@
         state: started
         enabled: true
 
-    - name: Create working directory for InfraPulse
+    - name: Create working and Grafana provisioning directories
       ansible.builtin.file:
-        path: "{{ app_dir }}"
+        path: "{{ item }}"
         state: directory
         mode: "0755"
+      loop:
+        - "{{ app_dir }}"
+        - "{{ app_dir }}/grafana/provisioning/datasources"
+        - "{{ app_dir }}/grafana/provisioning/dashboards"
+        - "{{ app_dir }}/grafana/dashboards"
 
-    - name: Deploy InfraPulse configuration templates
+    - name: Deploy Docker Compose definition
+      ansible.builtin.template:
+        src: templates/docker-compose.yml.j2
+        dest: "{{ app_dir }}/docker-compose.yml"
+        mode: "0644"
+
+    - name: Deploy probe targets configuration
+      ansible.builtin.template:
+        src: templates/targets.yaml.j2
+        dest: "{{ app_dir }}/targets.yaml"
+        mode: "0644"
+      notify: Recreate infrapulse-probe on config change
+
+    - name: Deploy Prometheus configuration and alert rules
       ansible.builtin.template:
         src: "templates/{{ item }}.j2"
         dest: "{{ app_dir }}/{{ item }}"
         mode: "0644"
       loop:
-        - docker-compose.yml
-        - targets.yaml
         - prometheus.yml
         - alert_rules.yml
+      notify: Recreate prometheus on config change
 
-    - name: Start or update InfraPulse Docker Compose stack
+    - name: Deploy Grafana datasource provisioning
+      ansible.builtin.template:
+        src: templates/grafana-datasource.yml.j2
+        dest: "{{ app_dir }}/grafana/provisioning/datasources/prometheus.yml"
+        mode: "0644"
+      notify: Recreate grafana on provisioning change
+
+    - name: Deploy Grafana dashboard provider configuration
+      ansible.builtin.template:
+        src: templates/grafana-dashboards.yml.j2
+        dest: "{{ app_dir }}/grafana/provisioning/dashboards/dashboard.yml"
+        mode: "0644"
+      notify: Recreate grafana on provisioning change
+
+    - name: Deploy Grafana InfraPulse dashboard JSON
+      ansible.builtin.copy:
+        src: files/infrapulse-dashboard.json
+        dest: "{{ app_dir }}/grafana/dashboards/infrapulse.json"
+        mode: "0644"
+      notify: Recreate grafana on provisioning change
+
+    - name: Pull latest images and start or update InfraPulse stack
       community.docker.docker_compose_v2:
         project_src: "{{ app_dir }}"
+        pull: always
+        state: present
+
+  handlers:
+    - name: Recreate infrapulse-probe on config change
+      community.docker.docker_compose_v2:
+        project_src: "{{ app_dir }}"
+        services:
+          - infrapulse-probe
+        recreate: always
+        state: present
+
+    - name: Recreate prometheus on config change
+      community.docker.docker_compose_v2:
+        project_src: "{{ app_dir }}"
+        services:
+          - prometheus
+        recreate: always
+        state: present
+
+    - name: Recreate grafana on provisioning change
+      community.docker.docker_compose_v2:
+        project_src: "{{ app_dir }}"
+        services:
+          - grafana
+        recreate: always
         state: present

@@ -26,9 +26,9 @@ flowchart LR
     TF["Terraform\nS3 Native Lock + Bounded IAM Role"] -->|"Provisions VPC, ALB, Private EC2"| VPC_NET
 
     subgraph VPC_NET["AWS Multi-AZ VPC (10.50.0.0/16 | us-east-1)"]
-        ALB["Application Load Balancer\nPublic Subnets (HTTP :80)"]
-        NAT["NAT Gateway\nOutbound Internet Only"]
-        subgraph EC2["Private EC2 (Ubuntu 24.04 | Zero-SSH | IMDSv2)"]
+        ALB["Application Load Balancer\nPublic Subnets (2 AZs | HTTP :80)"]
+        NAT["Single NAT Gateway\nOutbound Internet (Dev Cost Control)"]
+        subgraph EC2["Single Private EC2 (Ubuntu 24.04 | Zero-SSH | IMDSv2)"]
             APP["infrapulse-probe\nGunicorn :18080 (UID 10001)"]
             NE["node_exporter\npid:host (:9100 internal)"]
             PROM["Prometheus\n127.0.0.1:9090 + alert_rules"]
@@ -56,8 +56,8 @@ flowchart LR
 | [02 — Python Ops Service](module-02-python-ops/) | HTTP health prober & unit tests | Flask (`/health`, `/status`, `/metrics`), concurrent `ThreadPoolExecutor` probes, pinned deps, `pytest` |
 | [03 — Docker & Compose](module-03-docker-compose/) | Container hardening & local stack | Multi-stage `python:3.13-slim` build directly from Module 02, `UID 10001`, Gunicorn, Nginx, `internal: true` network |
 | [04 — GitHub Actions CI/CD](module-04-git-cicd/) | Automated testing, scanning & publishing | [`ci.yml`](.github/workflows/ci.yml): `shellcheck`, `pytest`, `terraform validate`, Trivy, and GHCR push via ephemeral `GITHUB_TOKEN` |
-| [05 — Terraform on AWS](module-05-terraform-aws/) | Modular AWS IaC | `bootstrap/` + `modules/{network,compute}` + `envs/dev/`, S3 native locking, EC2 IAM Permissions Boundary, Multi-AZ VPC, ALB, private EC2 |
-| [06 — Ansible, Monitoring & FinOps](module-06-ansible-monitoring/) | Zero-SSH config, observability & cost guard | `amazon.aws.aws_ssm`, idempotent `playbook.yml` (`changed=0`), Prometheus (`15s` interval / `10s` timeout), Grafana via SSM tunnel, `boto3` auditor |
+| [05 — Terraform on AWS](module-05-terraform-aws/) | Modular AWS IaC | `bootstrap/` + `modules/{network,compute}` + `envs/dev/`, S3 native locking, EC2 IAM Permissions Boundary, Multi-AZ VPC & ALB, single private EC2 + NAT (dev cost control) |
+| [06 — Ansible, Monitoring & FinOps](module-06-ansible-monitoring/) | Zero-SSH config, observability & cost guard | `amazon.aws.aws_ssm`, `pull: always` + config handlers (`changed=0`), Prometheus alerts, provisioned Grafana dashboard via SSM tunnel, `boto3` auditor |
 
 ---
 
@@ -67,14 +67,14 @@ flowchart LR
 - **Security Group chaining & IMDSv2:** EC2 accepts inbound traffic only on port `18080` from the ALB Security Group (replacing the local Nginx proxy from Module 03) and enforces IMDSv2 (`hop_limit = 1`).
 - **Region-scoped, IAM-bounded Terraform role:** Terraform assumes an execution role scoped to the target region and `infrapulse-*-ec2-*` workload roles, requiring `infrapulse-ec2-permissions-boundary` on role creation and explicitly denying self-modification ([details & tradeoffs](module-05-terraform-aws/README.md#iam-escalation-prevention--tradeoffs)).
 - **Native S3 state locking:** Uses Terraform's `use_lockfile = true` with bucket versioning, AES256 encryption, a TLS-only bucket policy, and `s3:DeleteObject` scoped strictly to `*.tflock` lock files.
-- **Loopback-only monitoring & concurrent probing:** Prometheus (`127.0.0.1:9090`) and Grafana (`127.0.0.1:3000`) bind to localhost and open over encrypted AWS SSM Port Forwarding; `infrapulse-probe` checks targets concurrently (`ThreadPoolExecutor`, per-request `5s` connect/read timeout) under Prometheus's `scrape_timeout: 10s`.
+- **Loopback-only monitoring & concurrent probing:** Prometheus (`127.0.0.1:9090`) and Grafana (`127.0.0.1:3000`, pre-provisioned with Prometheus datasource and dashboard) bind to localhost and open over encrypted AWS SSM Port Forwarding; `infrapulse-probe` checks targets concurrently (`ThreadPoolExecutor`, per-request `5s` connect/read timeout) under Prometheus's `scrape_timeout: 10s`.
 - **Cost safety by default:** The `dev` environment is built to spin up for testing and tear down cleanly with `terraform destroy`, followed by [`aws_finops_auditor.py`](module-06-ansible-monitoring/finops/aws_finops_auditor.py) verifying zero leftover EC2, NAT Gateway, ALB, EIP, or EBS resources (`exit 0`).
 
 ---
 
 ## Troubleshooting & Fault-Injection Log
 
-Every module includes deliberate break-and-fix exercises covering broken permissions, malformed YAML, non-root UID mismatches, CI lint gates, blocked EC2 egress, Terraform drift, Ansible idempotency, and a live `InfraPulseServiceDown` Prometheus alert recovered by Ansible.
+Every module includes deliberate break-and-fix exercises covering broken permissions, malformed YAML, non-root UID mismatches, CI lint gates, blocked EC2 egress, Terraform drift, Ansible idempotency, and a live `InfraPulseServiceDown` Prometheus alert recovered manually via Ansible.
 
 See the full breakdown in [`docs/TROUBLESHOOTING.md`](docs/TROUBLESHOOTING.md).
 
