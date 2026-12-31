@@ -22,6 +22,7 @@ While building InfraPulse, I deliberately broke each layer to practice real debu
 ## Module 05 — Terraform & AWS
 - **Private EC2 egress blocked:** Removed the `ec2_all_outbound` Security Group rule and ran `curl` inside the private EC2 via `aws ssm send-command`, observing `exit 28` (connection timed out). Restored the rule via Terraform and verified `HTTP/2 200` in `54ms`.
 - **Managed drift vs. shadow resource:** Tested adding a manual Security Group rule in AWS (ignored by Terraform because it is outside state) versus deleting a Terraform-managed ingress rule (`ec2_from_alb`), which `terraform plan` detected during refresh and `terraform apply` recreated.
+- **Follow-up code-review hardening:** Replaced the broad `role/infrapulse-*` wildcard in `bootstrap/main.tf` with a narrowed `infrapulse-*-ec2-*` prefix, explicit self-`Deny`, `iam:PolicyARN` restriction, and a mandatory EC2 IAM Permissions Boundary to close both self-escalation and `PassRole`-to-EC2 escalation ([details & tradeoffs](../module-05-terraform-aws/README.md#iam-escalation-prevention--tradeoffs)).
 
 ## Module 06 — Ansible SSM & Prometheus Alerting
 - **Idempotency & APT cache trap:** Adding the Docker APT repo (`deb822_repository`) after an initial `apt` task with `cache_valid_time: 3600` would skip the second cache update on a fresh host. Fixed by adding `register: docker_repo` and `update_cache: "{{ docker_repo.changed }}"`, achieving clean first-run installation (`changed=5`) and repeat-run idempotency (`ok=8 changed=0 failed=0`).

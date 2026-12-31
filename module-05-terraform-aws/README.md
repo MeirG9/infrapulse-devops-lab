@@ -24,6 +24,14 @@ module-05-terraform-aws/
 - **Native S3 state locking:** Uses `use_lockfile = true` with versioning, AES256 encryption, public access blocks, a TLS-only bucket policy, and `s3:DeleteObject` restricted to `*.tflock` lock files.
 - **Zero-SSH compute:** EC2 sits in a private subnet with no public IP and no port `22`. Access runs over AWS Systems Manager, IMDSv2 is enforced (`hop_limit = 1`), and only the ALB Security Group can reach EC2 on port `18080`.
 
+## IAM Escalation Prevention & Tradeoffs
+- **Two escalation paths closed:** An initial `role/infrapulse-*` wildcard accidentally matched `infrapulse-terraform-execution-role` itself, allowing self-escalation via `iam:PutRolePolicy` / `AttachRolePolicy`. Even after narrowing the prefix to `infrapulse-*-ec2-*` and adding an explicit self-`Deny`, unrestricted `iam:CreateRole` + `PutRolePolicy` + `iam:PassRole` + `ec2:RunInstances` would still allow launching an EC2 instance with an admin inline policy.
+- **How it is bounded (AWS delegated IAM pattern):** `iam:CreateRole` is permitted only when `infrapulse-ec2-permissions-boundary` is attached, `iam:AttachRolePolicy` is locked via `iam:PolicyARN` to `AmazonSSMManagedInstanceCore`, and explicit `Deny` statements block modifying the execution role, its policy, or removing the boundary from EC2 roles. Effective EC2 permissions are capped at the intersection with the boundary (the 25 `AmazonSSMManagedInstanceCore` actions + the single SSM transfer S3 bucket).
+- **Intentional tradeoffs:**
+  - `ec2:*` and `elasticloadbalancing:*` remain broad within `var.aws_region` (a cost/blast-radius tradeoff acceptable for a short-lived dev lab; production environments pair this with AWS Organizations SCPs or split network/compute roles).
+  - Adding a new legitimate AWS permission to EC2 requires a two-step update (admin updates the boundary in `bootstrap/`, then `envs/dev/` updates the role) — intentional separation of duties at the cost of extra maintenance friction.
+  - Because AWS permissions boundaries cannot reference a managed policy directly, the 25 `AmazonSSMManagedInstanceCore` actions are listed explicitly in `bootstrap/main.tf` and must be kept in sync if AWS adds new required actions.
+
 ## How to Run
 
 ### 1. Bootstrap (run once per AWS account)
