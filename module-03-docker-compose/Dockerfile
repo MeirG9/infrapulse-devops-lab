@@ -7,7 +7,8 @@ ENV PATH="/opt/venv/bin:$PATH"
 
 COPY module-02-python-ops/requirements.txt .
 RUN pip install --no-cache-dir --upgrade pip \
-    && pip install --no-cache-dir -r requirements.txt
+    && pip install --no-cache-dir -r requirements.txt \
+    && rm -rf /opt/venv/lib/python*/site-packages/pip* /opt/venv/bin/pip*
 
 FROM python:3.13-slim AS runtime
 
@@ -17,7 +18,11 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-RUN useradd --create-home --uid 10001 --shell /bin/bash appuser
+# Remove unused packaging tools (and their vendored wheels) from the runtime image.
+RUN rm -rf /usr/local/lib/python*/site-packages/pip* \
+    /usr/local/lib/python*/ensurepip \
+    /usr/local/bin/pip* \
+    && useradd --create-home --uid 10001 --shell /bin/bash appuser
 
 COPY --from=builder /opt/venv /opt/venv
 
