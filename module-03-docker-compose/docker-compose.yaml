@@ -34,7 +34,7 @@ services:
     restart: unless-stopped
     <<: *logging
     expose:
-      - "${APP_PORT:-18080}"
+      - "18080"
     security_opt:
       - no-new-privileges=true
 
